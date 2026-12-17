@@ -93,7 +93,10 @@ css/style.css     글 상자·화면 꾸미기
 js/story.js       ★ 모든 문장 (여기만 고치면 돼요)
 js/game.js        게임 본체 (방, 움직임, 연출)
 js/audio.js       효과음·배경음
+js/models.js      가구 3D 모델 (Kenney Furniture Kit, CC0)
 lib/three.min.js  3D 엔진 three.js r149 (MIT License)
+lib/GLTFLoader.js 3D 모델 읽는 도구 (three.js r149, MIT License)
+assets/models/    가구 모델 라이선스 문서
 assets/images/    결말 그림 넣는 곳
 assets/audio/     배경음악 넣는 곳
 ```
@@ -101,4 +104,14 @@ assets/audio/     배경음악 넣는 곳
 ## 라이선스
 
 이 프로젝트는 [MIT License](LICENSE)로 공개해요.
-3D 엔진 three.js 는 three.js 저자들의 MIT License를 따라요([lib/LICENSE-three.txt](lib/LICENSE-three.txt)).
+3D 엔진 three.js 와 모델 읽는 도구(GLTFLoader)는 three.js 저자들의 MIT License를 따라요([lib/LICENSE-three.txt](lib/LICENSE-three.txt)).
+
+### 사용한 에셋
+
+| 에셋 | 만든 곳 | 라이선스 | 쓴 곳 |
+|---|---|---|---|
+| Furniture Kit 2.0 (bedSingle, desk, chairDesk, chairRounded, bookcaseClosedWide, kitchenFridgeSmall) | [Kenney](https://www.kenney.nl) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (퍼블릭 도메인, 출처 표기 의무 없음) | 방 1·2의 침대, 책상, 의자, 책장, 작은 냉장고 |
+
+- 원본 라이선스 문서: [assets/models/Kenney-Furniture-Kit-License.txt](assets/models/Kenney-Furniture-Kit-License.txt)
+- 모델은 색만 방 분위기에 맞게 바꾸고, 파일 크기를 줄인 뒤(glTF Transform) `js/models.js` 에 글자(base64)로 넣었어요. 그래서 `index.html` 을 더블클릭해서 열어도 그대로 보여요.
+- 토끼 인형, 드림캐처, 쓰레기, 유물 같은 이야기 속 물건은 코드로 직접 만든 모양이에요.

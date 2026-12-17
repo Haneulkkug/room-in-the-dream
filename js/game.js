@@ -194,6 +194,62 @@
     return geo;
   }
 
+  /* ------------------------------------------------------------------
+   *  가구 3D 모델 (Kenney "Furniture Kit", CC0 — 출처는 README)
+   *  모델이 없거나 못 읽으면 예전처럼 코드로 만든 모양을 씀
+   * ------------------------------------------------------------------ */
+  var MODELS = {};
+  function loadModels(done) {
+    var data = window.MODEL_DATA, names = data ? Object.keys(data) : [];
+    var finished = false;
+    function finish() { if (!finished) { finished = true; done(); } }
+    if (!THREE.GLTFLoader || !names.length || typeof atob !== "function") { finish(); return; }
+    var loader = new THREE.GLTFLoader(), left = names.length;
+    function one() { left--; if (left <= 0) finish(); }
+    setTimeout(finish, 5000);   // 너무 오래 걸리면 모델 없이 시작
+    names.forEach(function (n) {
+      try {
+        var str = atob(data[n]), u = new Uint8Array(str.length);
+        for (var i = 0; i < str.length; i++) u[i] = str.charCodeAt(i);
+        loader.parse(u.buffer, "", function (gltf) { MODELS[n] = gltf.scene; one(); }, function () { one(); });
+      } catch (e) { one(); }
+    });
+  }
+
+  // 모델 하나를 놓기. x, y, z 는 바닥 가운데 위치.
+  // opt: fit {axis, size} 크기 맞추기, rotY 회전, colors {재질 이름: 색}, collide 부딪힘, solid 조준 가림
+  function placeModel(room, parent, name, x, y, z, opt) {
+    var src = MODELS[name];
+    if (!src) return null;
+    opt = opt || {};
+    var colors = opt.colors || {};
+    var inner = src.clone(true);
+    inner.traverse(function (o) {
+      if (!o.isMesh) return;
+      var nm = o.material.name || "";
+      var c = colors[nm] !== undefined ? colors[nm] : o.material.color.getHex();
+      var metal = nm.indexOf("metal") === 0;
+      o.material = mat(c, { r: metal ? 0.5 : (opt.rough !== undefined ? opt.rough : 0.85), m: metal ? 0.35 : 0 });
+      o.material.name = nm;
+    });
+    var bb = new THREE.Box3().setFromObject(inner);
+    var size = bb.getSize(new THREE.Vector3());
+    var sc = opt.fit ? opt.fit.size / size[opt.fit.axis] : (opt.scale || 1);
+    inner.scale.setScalar(sc);
+    inner.position.set(-(bb.min.x + bb.max.x) / 2 * sc, -bb.min.y * sc, -(bb.min.z + bb.max.z) / 2 * sc);
+    var holder = new THREE.Group();
+    holder.add(inner);
+    holder.position.set(x, y || 0, z);
+    holder.rotation.y = opt.rotY || 0;
+    parent.add(holder);
+    var turned = Math.abs(Math.round((opt.rotY || 0) / (Math.PI / 2))) % 2 === 1;
+    var fw = (turned ? size.z : size.x) * sc, fd = (turned ? size.x : size.z) * sc;
+    if (opt.solid !== false) room.solids.push(holder);
+    if (opt.collide) addCollider(room, x - fw / 2, x + fw / 2, z - fd / 2, z + fd / 2);
+    holder.userData.size = { w: fw, h: size.y * sc, d: fd };
+    return holder;
+  }
+
   function addCollider(room, minX, maxX, minZ, maxZ) {
     room.colliders.push({
       minX: minX + room.offsetX, maxX: maxX + room.offsetX, minZ: minZ, maxZ: maxZ
@@ -487,39 +543,49 @@
     var wardrobe = box(room, g, 0.6, 2.0, 2.0, -2.3, 0, -0.6, mat(0x3c3631), { collide: true });
     box(room, g, 0.01, 1.8, 0.01, -1.995, 0.1, -0.6, mat(0x1f1c19), { solid: false });
 
-    // 책상과 의자
-    var deskMat = mat(0x4a4038);
-    var steel = mat(0x3a3d40, { m: 0.6, r: 0.45 });
-    rbox(room, g, 1.4, 0.035, 0.6, -1.8, 0.715, -2.85, deskMat, 0.008, { collide: true, n: 2 });
-    // 철제 다리와 가로대
-    [[-1.15, -3.1], [-1.15, -2.6]].forEach(function (p) {
-      cyl(g, 0.016, 0.016, 0.715, p[0], 0, p[1], steel, 8);
+    // 책상과 의자 (Kenney 모델, 없으면 코드로 만든 모양)
+    var desk1 = placeModel(room, g, "desk", -1.8, 0, -2.817, {
+      fit: { axis: "y", size: 0.75 }, collide: true,
+      colors: { wood: 0x4a4038, metal: 0x3a3d40 }
     });
-    box(room, g, 0.03, 0.03, 0.5, -1.15, 0.12, -2.85, steel, { solid: false });
-    // 서랍장 (책상 왼쪽 아래)
-    var drawerMat = mat(0x40372f);
-    box(room, g, 0.42, 0.69, 0.56, -2.26, 0.02, -2.86, drawerMat, { solid: false });
-    [0.05, 0.26, 0.47].forEach(function (dy) {
-      rbox(room, g, 0.38, 0.19, 0.02, -2.26, dy, -2.57, mat(0x4f453b), 0.008, { solid: false, n: 2 });
-      box(room, g, 0.12, 0.015, 0.02, -2.26, dy + 0.15, -2.55, steel, { solid: false });
+    var chair1 = desk1 && placeModel(room, g, "chairDesk", -1.8, 0, -2.15, {
+      fit: { axis: "y", size: 0.95 }, rotY: Math.PI + 0.2,
+      colors: { carpet: 0x2d3033, metalMedium: 0x3a3d40 }
     });
-    // 바퀴 달린 사무용 의자
-    var chairMat = mat(0x2d3033, { r: 0.9 });
-    var chair = new THREE.Group();
-    rbox(room, chair, 0.46, 0.07, 0.46, 0, 0.42, 0, chairMat, 0.03);
-    rbox(room, chair, 0.44, 0.48, 0.06, 0, 0.56, 0.24, chairMat, 0.03);
-    box(room, chair, 0.05, 0.16, 0.03, 0, 0.42, 0.24, steel, { solid: false });
-    cyl(chair, 0.025, 0.025, 0.34, 0, 0.08, 0, steel, 10);
-    for (var leg = 0; leg < 5; leg++) {
-      var ang = leg / 5 * Math.PI * 2;
-      var spoke = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.025, 0.26), steel);
-      spoke.position.set(Math.sin(ang) * 0.13, 0.07, Math.cos(ang) * 0.13);
-      spoke.rotation.y = ang; chair.add(spoke);
-      var wheel = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 6), mat(0x151617));
-      wheel.position.set(Math.sin(ang) * 0.25, 0.025, Math.cos(ang) * 0.25); chair.add(wheel);
+    if (!desk1 || !chair1) {
+      var deskMat = mat(0x4a4038);
+      var steel = mat(0x3a3d40, { m: 0.6, r: 0.45 });
+      rbox(room, g, 1.4, 0.035, 0.6, -1.8, 0.715, -2.85, deskMat, 0.008, { collide: true, n: 2 });
+      // 철제 다리와 가로대
+      [[-1.15, -3.1], [-1.15, -2.6]].forEach(function (p) {
+        cyl(g, 0.016, 0.016, 0.715, p[0], 0, p[1], steel, 8);
+      });
+      box(room, g, 0.03, 0.03, 0.5, -1.15, 0.12, -2.85, steel, { solid: false });
+      // 서랍장 (책상 왼쪽 아래)
+      var drawerMat = mat(0x40372f);
+      box(room, g, 0.42, 0.69, 0.56, -2.26, 0.02, -2.86, drawerMat, { solid: false });
+      [0.05, 0.26, 0.47].forEach(function (dy) {
+        rbox(room, g, 0.38, 0.19, 0.02, -2.26, dy, -2.57, mat(0x4f453b), 0.008, { solid: false, n: 2 });
+        box(room, g, 0.12, 0.015, 0.02, -2.26, dy + 0.15, -2.55, steel, { solid: false });
+      });
+      // 바퀴 달린 사무용 의자
+      var chairMat = mat(0x2d3033, { r: 0.9 });
+      var chair = new THREE.Group();
+      rbox(room, chair, 0.46, 0.07, 0.46, 0, 0.42, 0, chairMat, 0.03);
+      rbox(room, chair, 0.44, 0.48, 0.06, 0, 0.56, 0.24, chairMat, 0.03);
+      box(room, chair, 0.05, 0.16, 0.03, 0, 0.42, 0.24, steel, { solid: false });
+      cyl(chair, 0.025, 0.025, 0.34, 0, 0.08, 0, steel, 10);
+      for (var leg = 0; leg < 5; leg++) {
+        var ang = leg / 5 * Math.PI * 2;
+        var spoke = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.025, 0.26), steel);
+        spoke.position.set(Math.sin(ang) * 0.13, 0.07, Math.cos(ang) * 0.13);
+        spoke.rotation.y = ang; chair.add(spoke);
+        var wheel = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 6), mat(0x151617));
+        wheel.position.set(Math.sin(ang) * 0.25, 0.025, Math.cos(ang) * 0.25); chair.add(wheel);
+      }
+      chair.position.set(-1.8, 0, -2.15); chair.rotation.y = 0.2;
+      g.add(chair);
     }
-    chair.position.set(-1.8, 0, -2.15); chair.rotation.y = 0.2;
-    g.add(chair);
     addCollider(room, -2.03, -1.57, -2.38, -1.92);
 
     // 노트북 (살펴보기)
@@ -578,23 +644,29 @@
     addCollider(room, -0.1, 0.4, -3.05, -2.65);
     interactable(room, pkg, "examine", "package", S.room1.examine.package.name);
 
-    // 침대
-    var frameMat = mat(0x332c26);
-    rbox(room, g, 1.0, 0.22, 2.15, -2.05, 0.08, 2.07, frameMat, 0.015, { collide: true, n: 2 });
-    [[-2.5, 1.04], [-1.6, 1.04], [-2.5, 3.1], [-1.6, 3.1]].forEach(function (p) {
-      box(room, g, 0.06, 0.08, 0.06, p[0], 0, p[1], frameMat, { solid: false });
+    // 침대 (Kenney 모델, 없으면 코드로 만든 모양)
+    var bed1 = placeModel(room, g, "bedSingle", -2.05, 0, 2.07, {
+      fit: { axis: "z", size: 2.1 }, rotY: Math.PI, collide: true,
+      colors: { wood: 0x332c26, metal: 0x3a3d40, carpetWhite: 0x5e5c58, carpet: 0x3f4652 }
     });
-    rbox(room, g, 0.96, 0.16, 2.08, -2.05, 0.3, 2.07, mat(0x4d4a46), 0.05);
-    // 대충 덮어 둔 이불 (침대 옆으로 흘러내림)
-    var duvetMat = mat(0x3f4652, { r: 1 });
-    var duvet = new THREE.Group();
-    rbox(room, duvet, 1.02, 0.07, 1.35, 0, 0, 0, duvetMat, 0.03);
-    rbox(room, duvet, 0.05, 0.26, 1.2, 0.5, -0.22, -0.02, duvetMat, 0.024);
-    rbox(room, duvet, 1.0, 0.05, 0.2, 0.0, 0.045, 0.62, mat(0x4a5260, { r: 1 }), 0.024);
-    duvet.position.set(-2.02, 0.45, 1.66); duvet.rotation.set(0, 0.06, -0.02);
-    g.add(duvet);
-    var pillow = rbox(room, g, 0.6, 0.12, 0.36, -2.1, 0.44, 2.85, mat(0x6c6c69, { r: 1 }), 0.055);
-    pillow.rotation.set(0.05, -0.08, 0);
+    if (!bed1) {
+      var frameMat = mat(0x332c26);
+      rbox(room, g, 1.0, 0.22, 2.15, -2.05, 0.08, 2.07, frameMat, 0.015, { collide: true, n: 2 });
+      [[-2.5, 1.04], [-1.6, 1.04], [-2.5, 3.1], [-1.6, 3.1]].forEach(function (p) {
+        box(room, g, 0.06, 0.08, 0.06, p[0], 0, p[1], frameMat, { solid: false });
+      });
+      rbox(room, g, 0.96, 0.16, 2.08, -2.05, 0.3, 2.07, mat(0x4d4a46), 0.05);
+      // 대충 덮어 둔 이불 (침대 옆으로 흘러내림)
+      var duvetMat = mat(0x3f4652, { r: 1 });
+      var duvet = new THREE.Group();
+      rbox(room, duvet, 1.02, 0.07, 1.35, 0, 0, 0, duvetMat, 0.03);
+      rbox(room, duvet, 0.05, 0.26, 1.2, 0.5, -0.22, -0.02, duvetMat, 0.024);
+      rbox(room, duvet, 1.0, 0.05, 0.2, 0.0, 0.045, 0.62, mat(0x4a5260, { r: 1 }), 0.024);
+      duvet.position.set(-2.02, 0.45, 1.66); duvet.rotation.set(0, 0.06, -0.02);
+      g.add(duvet);
+      var pillow = rbox(room, g, 0.6, 0.12, 0.36, -2.1, 0.44, 2.85, mat(0x6c6c69, { r: 1 }), 0.055);
+      pillow.rotation.set(0.05, -0.08, 0);
+    }
 
     // 유물 4 : 해진 토끼 인형 (베개 옆)
     var oldDoll = makeBunny(true);
@@ -643,11 +715,21 @@
 
     // 작은 냉장고 (살펴보기)
     var fridge = new THREE.Group();
-    box(room, fridge, 0.6, 0.85, 0.6, 0, 0, 0, mat(0xb9bcbd, { r: 0.4, m: 0.2 }));
-    box(room, fridge, 0.03, 0.25, 0.03, -0.22, 0.45, -0.31, mat(0x777777), { solid: false });
-    fridge.position.set(2.25, 0, 2.78);
-    g.add(fridge);
-    addCollider(room, 1.95, 2.55, 2.48, 3.08);
+    var fridgeModel = placeModel(room, fridge, "kitchenFridgeSmall", 0, 0, 0, {
+      fit: { axis: "x", size: 0.6 }, rotY: Math.PI, solid: false,
+      colors: { metalLight: 0xb9bcbd, metalDark: 0x55595c, glass: 0x1c2328, metal: 0x8c9093 }
+    });
+    if (fridgeModel) {
+      fridge.position.set(2.25, 0, 2.97);
+      g.add(fridge);
+      addCollider(room, 1.95, 2.55, 2.76, 3.18);
+    } else {
+      box(room, fridge, 0.6, 0.85, 0.6, 0, 0, 0, mat(0xb9bcbd, { r: 0.4, m: 0.2 }));
+      box(room, fridge, 0.03, 0.25, 0.03, -0.22, 0.45, -0.31, mat(0x777777), { solid: false });
+      fridge.position.set(2.25, 0, 2.78);
+      g.add(fridge);
+      addCollider(room, 1.95, 2.55, 2.48, 3.08);
+    }
     interactable(room, fridge, "examine", "fridge", S.room1.examine.fridge.name);
 
     // 창문 (동쪽 벽, 살펴보기)
@@ -767,41 +849,47 @@
     var rug = new THREE.Mesh(new THREE.CircleGeometry(1.1, 32), mat(0xf4a7b9));
     rug.rotation.x = -Math.PI / 2; rug.position.set(0.1, 0.004, 0.2); g.add(rug);
 
-    // 침대
-    var woodMat = mat(0xe8d2b0, { r: 0.7 });
-    rbox(room, g, 0.9, 0.17, 1.6, -2.0, 0.08, -1.65, woodMat, 0.03, { collide: true });
-    [[-2.4, -2.4], [-1.6, -2.4], [-2.4, -0.9], [-1.6, -0.9]].forEach(function (p) {
-      cyl(g, 0.03, 0.025, 0.1, p[0], 0, p[1], woodMat, 10);
+    // 침대 (Kenney 모델, 없으면 코드로 만든 모양)
+    var bed2 = placeModel(room, g, "bedSingle", -2.0, 0, -1.65, {
+      fit: { axis: "z", size: 1.6 }, collide: true, rough: 0.9,
+      colors: { wood: 0xe8d2b0, metal: 0xd9c3a0, carpetWhite: 0xfff6fa, carpet: 0xffb3c6 }
     });
-    // 머리판과 발판 (윗부분이 둥근 나무 판)
-    rbox(room, g, 0.96, 0.62, 0.06, -2.0, 0, -2.47, woodMat, 0.028, { solid: false });
-    var rail = cyl(g, 0.035, 0.035, 0.98, -2.0, 0, -2.47, woodMat, 14);
-    rail.rotation.z = Math.PI / 2; rail.position.y = 0.62;
-    rbox(room, g, 0.96, 0.4, 0.05, -2.0, 0, -0.83, woodMat, 0.024, { solid: false });
-    [-2.47, -1.53].forEach(function (x) {
-      var knob = new THREE.Mesh(new THREE.SphereGeometry(0.035, 12, 10), woodMat);
-      knob.position.set(x, 0.66, -2.47); g.add(knob);
-    });
-    rbox(room, g, 0.88, 0.12, 1.54, -2.0, 0.25, -1.65, mat(0xffffff, { r: 0.95 }), 0.045);
-    // 물방울무늬 이불, 위쪽을 접어 둠
-    var dotTex = canvasTex(64, 64, function (c, w, h) {
-      c.fillStyle = "#ffb3c6"; c.fillRect(0, 0, w, h);
-      c.fillStyle = "#fff4f7";
-      for (var y = 0; y < h; y += 16) for (var x = (y / 16 % 2) * 8; x < w; x += 16) {
-        c.beginPath(); c.arc(x + 4, y + 4, 2.2, 0, 7); c.fill();
-      }
-    });
-    if (dotTex) { dotTex.wrapS = dotTex.wrapT = THREE.RepeatWrapping; dotTex.repeat.set(9, 9); }
-    var quiltMat = mat(dotTex ? 0xffffff : 0xffb3c6, { map: dotTex || undefined, r: 1 });
-    rbox(room, g, 0.94, 0.06, 1.12, -1.98, 0.36, -1.39, quiltMat, 0.028);
-    rbox(room, g, 0.04, 0.2, 1.06, -1.52, 0.2, -1.39, quiltMat, 0.018, { solid: false });
-    rbox(room, g, 0.94, 0.045, 0.16, -1.98, 0.405, -1.9, mat(0xfff4f7, { r: 1 }), 0.02);
-    var pillow2 = rbox(room, g, 0.5, 0.1, 0.3, -2.0, 0.37, -2.25, mat(0xfff6fa, { r: 1 }), 0.045);
-    pillow2.rotation.y = 0.05;
+    if (!bed2) {
+      var woodMat = mat(0xe8d2b0, { r: 0.7 });
+      rbox(room, g, 0.9, 0.17, 1.6, -2.0, 0.08, -1.65, woodMat, 0.03, { collide: true });
+      [[-2.4, -2.4], [-1.6, -2.4], [-2.4, -0.9], [-1.6, -0.9]].forEach(function (p) {
+        cyl(g, 0.03, 0.025, 0.1, p[0], 0, p[1], woodMat, 10);
+      });
+      // 머리판과 발판 (윗부분이 둥근 나무 판)
+      rbox(room, g, 0.96, 0.62, 0.06, -2.0, 0, -2.47, woodMat, 0.028, { solid: false });
+      var rail = cyl(g, 0.035, 0.035, 0.98, -2.0, 0, -2.47, woodMat, 14);
+      rail.rotation.z = Math.PI / 2; rail.position.y = 0.62;
+      rbox(room, g, 0.96, 0.4, 0.05, -2.0, 0, -0.83, woodMat, 0.024, { solid: false });
+      [-2.47, -1.53].forEach(function (x) {
+        var knob = new THREE.Mesh(new THREE.SphereGeometry(0.035, 12, 10), woodMat);
+        knob.position.set(x, 0.66, -2.47); g.add(knob);
+      });
+      rbox(room, g, 0.88, 0.12, 1.54, -2.0, 0.25, -1.65, mat(0xffffff, { r: 0.95 }), 0.045);
+      // 물방울무늬 이불, 위쪽을 접어 둠
+      var dotTex = canvasTex(64, 64, function (c, w, h) {
+        c.fillStyle = "#ffb3c6"; c.fillRect(0, 0, w, h);
+        c.fillStyle = "#fff4f7";
+        for (var y = 0; y < h; y += 16) for (var x = (y / 16 % 2) * 8; x < w; x += 16) {
+          c.beginPath(); c.arc(x + 4, y + 4, 2.2, 0, 7); c.fill();
+        }
+      });
+      if (dotTex) { dotTex.wrapS = dotTex.wrapT = THREE.RepeatWrapping; dotTex.repeat.set(9, 9); }
+      var quiltMat = mat(dotTex ? 0xffffff : 0xffb3c6, { map: dotTex || undefined, r: 1 });
+      rbox(room, g, 0.94, 0.06, 1.12, -1.98, 0.36, -1.39, quiltMat, 0.028);
+      rbox(room, g, 0.04, 0.2, 1.06, -1.52, 0.2, -1.39, quiltMat, 0.018, { solid: false });
+      rbox(room, g, 0.94, 0.045, 0.16, -1.98, 0.405, -1.9, mat(0xfff4f7, { r: 1 }), 0.02);
+      var pillow2 = rbox(room, g, 0.5, 0.1, 0.3, -2.0, 0.37, -2.25, mat(0xfff6fa, { r: 1 }), 0.045);
+      pillow2.rotation.y = 0.05;
+    }
 
     // 유물 : 새 토끼 인형 (침대 위)
     var newDoll = makeBunny(false);
-    newDoll.position.set(-1.85, 0.42, -1.95);
+    newDoll.position.set(-1.85, bed2 ? 0.37 : 0.42, -1.95);
     newDoll.rotation.y = 0.5;
     g.add(newDoll);
     interactable(room, newDoll, "relic", "newDoll", S.room2.relics.newDoll.name);
@@ -815,12 +903,18 @@
     interactable(room, dc, "relic", "dreamcatcher", S.room2.relics.dreamcatcher.name);
 
     // 책상과 작은 의자
-    var deskMat = mat(0xf0e2c8, { r: 0.7 });
-    rbox(room, g, 1.2, 0.04, 0.5, 1.1, 0.58, -2.2, deskMat, 0.015, { collide: true, n: 2 });
-    [[0.56, -2.4], [1.64, -2.4], [0.56, -2.0], [1.64, -2.0]].forEach(function (p) {
-      cyl(g, 0.022, 0.016, 0.58, p[0], 0, p[1], deskMat, 10);
+    var desk2 = placeModel(room, g, "desk", 1.1, 0, -2.183, {
+      fit: { axis: "y", size: 0.62 }, collide: true, rough: 0.7,
+      colors: { wood: 0xf0e2c8, metal: 0xd9c3a0 }
     });
-    box(room, g, 1.04, 0.1, 0.02, 1.1, 0.48, -2.42, deskMat, { solid: false });
+    if (!desk2) {
+      var deskMat = mat(0xf0e2c8, { r: 0.7 });
+      rbox(room, g, 1.2, 0.04, 0.5, 1.1, 0.58, -2.2, deskMat, 0.015, { collide: true, n: 2 });
+      [[0.56, -2.4], [1.64, -2.4], [0.56, -2.0], [1.64, -2.0]].forEach(function (p) {
+        cyl(g, 0.022, 0.016, 0.58, p[0], 0, p[1], deskMat, 10);
+      });
+      box(room, g, 1.04, 0.1, 0.02, 1.1, 0.48, -2.42, deskMat, { solid: false });
+    }
     // 연필꽂이와 크레파스
     var cup = cyl(g, 0.035, 0.03, 0.08, 0.62, 0.62, -2.35, mat(0x8fd3ff, { r: 0.6 }), 14);
     [0xff3b3b, 0x3b7bff, 0xffd400, 0x33bb44].forEach(function (cc, k) {
@@ -828,12 +922,18 @@
       cr.rotation.set((k - 1.5) * 0.12, 0, (k % 2 - 0.5) * 0.25);
     });
     // 동그란 아이용 의자
-    var stoolMat = mat(0x9fd0e6, { r: 0.6 });
-    cyl(g, 0.17, 0.16, 0.045, 1.1, 0.3, -1.65, stoolMat, 20);
-    for (var sl = 0; sl < 4; sl++) {
-      var sa = sl / 4 * Math.PI * 2 + Math.PI / 4;
-      var sleg = cyl(g, 0.016, 0.018, 0.32, 1.1 + Math.cos(sa) * 0.11, 0, -1.65 + Math.sin(sa) * 0.11, stoolMat, 8);
-      sleg.rotation.set(-Math.sin(sa) * 0.12, 0, Math.cos(sa) * 0.12);
+    var chair2 = placeModel(room, g, "chairRounded", 1.1, 0, -1.65, {
+      fit: { axis: "y", size: 0.72 }, rotY: Math.PI, rough: 0.6,
+      colors: { wood: 0x9fd0e6 }
+    });
+    if (!chair2) {
+      var stoolMat = mat(0x9fd0e6, { r: 0.6 });
+      cyl(g, 0.17, 0.16, 0.045, 1.1, 0.3, -1.65, stoolMat, 20);
+      for (var sl = 0; sl < 4; sl++) {
+        var sa = sl / 4 * Math.PI * 2 + Math.PI / 4;
+        var sleg = cyl(g, 0.016, 0.018, 0.32, 1.1 + Math.cos(sa) * 0.11, 0, -1.65 + Math.sin(sa) * 0.11, stoolMat, 8);
+        sleg.rotation.set(-Math.sin(sa) * 0.12, 0, Math.cos(sa) * 0.12);
+      }
     }
     addCollider(room, 0.93, 1.27, -1.82, -1.48);
 
@@ -940,17 +1040,30 @@
     // 책장 (살펴보기)
     var shelf = new THREE.Group();
     var sMat = mat(0xf2e3c6);
-    box(room, shelf, 0.3, 1.3, 1.3, 0, 0, 0, sMat);
+    // 칸 높이(선반 윗면)는 Kenney 책장 모델에 맞춤
+    var caseModel = placeModel(room, shelf, "bookcaseClosedWide", 0, 0, 0, {
+      fit: { axis: "y", size: 1.3 }, rotY: -Math.PI / 2, solid: false, rough: 0.75,
+      colors: { wood: 0xf2e3c6 }
+    });
+    if (!caseModel) box(room, shelf, 0.3, 1.3, 1.3, 0, 0, 0, sMat);
+    var shelfLevels = caseModel ? [0.117, 0.512, 0.906] : [0.08, 0.5, 0.92];
+    var bookX = caseModel ? -0.06 : -0.17;
     var bookColors = [0xff7f7f, 0x7fb2ff, 0xffd36e, 0x8fe08f, 0xc79bff, 0xff9fd0];
     for (var row = 0; row < 3; row++) {
       for (var k = 0; k < 8; k++) {
         var bh = 0.22 + Math.random() * 0.08;
-        box(room, shelf, 0.2, bh, 0.1, -0.17, 0.08 + row * 0.42, -0.5 + k * 0.13, mat(bookColors[(k + row) % 6]), { solid: false });
+        box(room, shelf, 0.2, bh, 0.1, bookX, shelfLevels[row], -0.5 + k * 0.13, mat(bookColors[(k + row) % 6]), { solid: false });
       }
     }
-    shelf.position.set(W - 0.15, 0, -0.2);
-    g.add(shelf);
-    addCollider(room, W - 0.3, W, -0.85, 0.45);
+    if (caseModel) {
+      shelf.position.set(W - 0.206, 0, -0.2);
+      g.add(shelf);
+      addCollider(room, W - 0.41, W, -0.86, 0.46);
+    } else {
+      shelf.position.set(W - 0.15, 0, -0.2);
+      g.add(shelf);
+      addCollider(room, W - 0.3, W, -0.85, 0.45);
+    }
     interactable(room, shelf, "examine", "bookshelf", S.room2.examine.bookshelf.name);
 
     // 장난감 상자 (살펴보기)
@@ -1861,10 +1974,15 @@
    *  시작
    * ------------------------------------------------------------------ */
   setupTexts();
-  rooms[1] = buildRoom1();
-  rooms[2] = buildRoom2();
-  scatterTrash(rooms[1]);
-  scatterTrash(rooms[2]);
+  $("start-btn").disabled = true;   // 가구 모델을 읽는 동안 (보통 1초도 안 걸림)
+  loadModels(function () {
+    rooms[1] = buildRoom1();
+    rooms[2] = buildRoom2();
+    scatterTrash(rooms[1]);
+    scatterTrash(rooms[2]);
+    $("start-btn").disabled = false;
+    window.__gameReady = true;
+  });
 
   if (!renderer) {
     $("error-text").textContent = "이 브라우저에서는 3D 화면을 그릴 수 없어요. 최신 크롬이나 엣지, 웨일에서 열어 주세요.";
