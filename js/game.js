@@ -1089,9 +1089,11 @@
     box(room, win, 0.05, 1.05, 0.05, 0.58, -0.53, 0, wf, { solid: false });
     box(room, win, 0.04, 1.05, 0.05, 0, -0.53, 0, wf, { solid: false });
     // 커튼
-    if (!placeModel(room, win, "qCurtains_Double", 0, -0.8, 0.09, {
-      box: { w: 1.9, h: 1.55, d: 0.1 }, solid: false, rough: 0.95,
-      colors: { Couch_Blue: 0xffc7d6, LightMetal: 0xe8d2b0 } })) {
+    var curtainOpt = { box: { w: 0.42, h: 1.55, d: 0.1 }, solid: false, rough: 0.95,
+      colors: { Couch_Blue: 0xffc7d6, LightMetal: 0xe8d2b0 } };
+    var curtainL = placeModel(room, win, "qCurtains_Single", -0.8, -0.8, 0.09, curtainOpt);
+    var curtainR = placeModel(room, win, "qCurtains_Single", 0.8, -0.8, 0.09, curtainOpt);
+    if (!curtainL || !curtainR) {
       box(room, win, 0.25, 1.3, 0.04, -0.75, -0.7, 0.06, mat(0xffc7d6), { solid: false });
       box(room, win, 0.25, 1.3, 0.04, 0.75, -0.7, 0.06, mat(0xffc7d6), { solid: false });
     }

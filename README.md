@@ -111,7 +111,7 @@ assets/audio/     배경음악 넣는 곳
 | 에셋 | 만든 곳 | 라이선스 | 쓴 곳 |
 |---|---|---|---|
 | Furniture Kit 2.0 (bedSingle, desk, chairDesk, chairRounded, bookcaseClosedWide, bookcaseClosedDoors, kitchenFridgeSmall, laptop, cardboardBoxClosed, trashcan, lampSquareCeiling, lampRoundTable, rugRectangle, rugRound, pillow) | [Kenney](https://www.kenney.nl) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (퍼블릭 도메인, 출처 표기 의무 없음) | 방 1·2의 침대, 책상, 의자, 책장, 옷장, 작은 냉장고, 노트북, 택배 상자, 쓰레기통, 천장등, 공부 스탠드, 러그, 쿠션 |
-| Ultimate House Interior Pack (Curtains_Double, Drawer_1, Houseplant_4) | [Quaternius](https://quaternius.com) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (퍼블릭 도메인, 출처 표기 의무 없음) | 방 1 서랍장, 방 2 커튼과 화분 |
+| Ultimate House Interior Pack (Curtains_Single, Drawer_1, Houseplant_4) | [Quaternius](https://quaternius.com) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (퍼블릭 도메인, 출처 표기 의무 없음) | 방 1 서랍장, 방 2 커튼과 화분 |
 
 - 원본 라이선스 문서: [assets/models/Kenney-Furniture-Kit-License.txt](assets/models/Kenney-Furniture-Kit-License.txt), [assets/models/Quaternius-Ultimate-House-Interior-Pack-License.txt](assets/models/Quaternius-Ultimate-House-Interior-Pack-License.txt)
 - Quaternius 모델은 OBJ 파일을 GLB로 바꿔서 넣었어요. `js/models.js` 안에서 이름이 q로 시작하는 모델이에요.
