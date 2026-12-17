@@ -1,0 +1,110 @@
+/* 화면 꾸미기 */
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0; width: 100%; height: 100%;
+  overflow: hidden; background: #000; color: #eee;
+  font-family: "Nanum Myeongjo", "Noto Serif KR", "AppleMyungjo", "Batang", serif;
+  user-select: none; -webkit-user-select: none;
+}
+#view, #view canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+.hidden { display: none !important; }
+
+#crosshair {
+  position: fixed; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px;
+  border-radius: 50%; background: rgba(255,255,255,0.55); pointer-events: none;
+  box-shadow: 0 0 4px rgba(0,0,0,0.8);
+}
+#crosshair.active { background: #fff; width: 10px; height: 10px; margin: -5px 0 0 -5px; }
+
+#prompt {
+  position: fixed; left: 50%; top: calc(50% + 34px); transform: translateX(-50%);
+  padding: 6px 14px; border-radius: 4px; background: rgba(0,0,0,0.55);
+  font-size: 15px; letter-spacing: 0.03em; pointer-events: none; white-space: nowrap;
+}
+#prompt b { color: #ffe9a8; font-weight: normal; }
+
+#hud {
+  position: fixed; left: 18px; top: 14px; font-size: 14px; opacity: 0.8;
+  text-shadow: 0 0 4px #000; pointer-events: none;
+}
+#hud .sep { margin: 0 8px; opacity: 0.6; }
+#goal {
+  position: fixed; left: 50%; top: 14px; transform: translateX(-50%);
+  font-size: 15px; padding: 6px 16px; background: rgba(0,0,0,0.4); border-radius: 4px;
+  transition: opacity 1.5s; pointer-events: none; text-align: center;
+}
+
+#dialog {
+  position: fixed; left: 50%; bottom: 6vh; transform: translateX(-50%);
+  width: min(760px, 92vw); min-height: 120px;
+  background: rgba(8, 8, 12, 0.82); border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 6px; padding: 18px 26px 30px; line-height: 1.75; font-size: 18px;
+}
+#dialog-name { font-size: 13px; color: #c9b98a; margin-bottom: 6px; letter-spacing: 0.08em; }
+#dialog-text { white-space: pre-wrap; }
+#dialog-text.thought { color: #a9c2e6; font-style: italic; }
+#dialog-next, #ending-next {
+  position: absolute; right: 18px; bottom: 8px; font-size: 12px; opacity: 0.6;
+  animation: blink 1.2s infinite;
+}
+@keyframes blink { 50% { opacity: 0.1; } }
+
+/* 휴대폰 */
+#phone { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.45); }
+#phone.buzz .phone-body { animation: buzz 0.08s linear 18; }
+@keyframes buzz { 0% { transform: translate(0,0) } 25% { transform: translate(-3px,1px) } 50% { transform: translate(2px,-1px) } 75% { transform: translate(-1px,2px) } }
+.phone-body {
+  width: 330px; height: min(640px, 92vh); background: linear-gradient(#0e1420, #05070c);
+  border-radius: 34px; border: 8px solid #1b1b1f; padding: 34px 16px 16px; position: relative;
+  font-family: -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  display: flex; flex-direction: column; box-shadow: 0 0 60px rgba(120,160,255,0.25);
+}
+.phone-notch { position: absolute; top: 8px; left: 50%; width: 90px; height: 16px; margin-left: -45px; background: #1b1b1f; border-radius: 10px; }
+.phone-clock { text-align: center; font-size: 46px; font-weight: 200; margin: 8px 0 2px; }
+.phone-unread { text-align: center; font-size: 13px; opacity: 0.7; margin-bottom: 12px; }
+.phone-list { flex: 1; overflow-y: auto; }
+.phone-msg {
+  background: rgba(255,255,255,0.09); border-radius: 14px; padding: 9px 12px; margin-bottom: 8px;
+  opacity: 0; transform: translateY(8px); transition: opacity 0.4s, transform 0.4s;
+}
+.phone-msg.show { opacity: 1; transform: none; }
+.phone-msg .top { display: flex; justify-content: space-between; font-size: 12px; opacity: 0.75; margin-bottom: 3px; }
+.phone-msg .txt { font-size: 14px; line-height: 1.45; }
+.phone-hint { text-align: center; font-size: 12px; opacity: 0.55; margin-top: 8px; }
+
+/* 전환 */
+#fade {
+  position: fixed; inset: 0; background: #000; opacity: 1; pointer-events: none;
+  transition: opacity 1.6s ease, background-color 0.01s;
+  display: flex; align-items: center; justify-content: center;
+}
+#fade-text { font-size: 22px; letter-spacing: 0.06em; opacity: 0; transition: opacity 1.2s; text-align: center; padding: 0 20px; }
+#fade.white #fade-text { color: #5a4630; }
+
+/* 결말 */
+#ending {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.9);
+  display: flex; align-items: center; justify-content: center; cursor: pointer;
+}
+#ending-inner { width: min(720px, 88vw); text-align: center; }
+#ending-image { max-width: 100%; max-height: 52vh; margin-bottom: 26px; opacity: 0; transition: opacity 1.4s; }
+#ending-text { font-size: 21px; line-height: 2; white-space: pre-wrap; opacity: 0; transition: opacity 1.4s; }
+#ending-text.show, #ending-image.show { opacity: 1; }
+
+/* 시작/멈춤/끝 화면 */
+.screen {
+  position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(ellipse at center, rgba(20,24,34,0.92), rgba(0,0,0,0.97));
+}
+.screen-inner { text-align: center; max-width: 640px; padding: 20px; }
+.screen h1 { font-weight: normal; font-size: 40px; letter-spacing: 0.08em; margin: 0 0 6px; }
+.screen .sub { opacity: 0.55; margin: 0 0 34px; }
+.screen .guide { font-size: 20px; line-height: 1.7; margin: 0 0 26px; }
+.controls { list-style: none; padding: 0; margin: 0 0 30px; font-size: 15px; line-height: 2; opacity: 0.8; }
+.screen .note { font-size: 13px; opacity: 0.45; margin-top: 24px; }
+button {
+  font: inherit; font-size: 17px; color: #eee; background: transparent; cursor: pointer;
+  border: 1px solid rgba(255,255,255,0.5); padding: 10px 34px; border-radius: 3px;
+  transition: background 0.2s;
+}
+button:hover { background: rgba(255,255,255,0.12); }

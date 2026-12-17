@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Room in the Dream</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- 3D 화면이 그려지는 곳 -->
+  <div id="view"></div>
+
+  <!-- 조준점과 조작 힌트 -->
+  <div id="crosshair"></div>
+  <div id="prompt" class="hidden"></div>
+
+  <!-- 위쪽 표시 -->
+  <div id="hud" class="hidden">
+    <span id="hud-trash"></span>
+    <span class="sep">·</span>
+    <span id="hud-relic"></span>
+  </div>
+  <div id="goal" class="hidden"></div>
+
+  <!-- 아래쪽 글 상자 -->
+  <div id="dialog" class="hidden">
+    <div id="dialog-name"></div>
+    <div id="dialog-text"></div>
+    <div id="dialog-next">▼</div>
+  </div>
+
+  <!-- 휴대폰 화면 -->
+  <div id="phone" class="hidden">
+    <div class="phone-body">
+      <div class="phone-notch"></div>
+      <div class="phone-clock" id="phone-clock"></div>
+      <div class="phone-unread" id="phone-unread"></div>
+      <div class="phone-list" id="phone-list"></div>
+      <div class="phone-hint" id="phone-hint"></div>
+    </div>
+  </div>
+
+  <!-- 장면 전환용 덮개 -->
+  <div id="fade"><div id="fade-text"></div></div>
+
+  <!-- 결말 -->
+  <div id="ending" class="hidden">
+    <div id="ending-inner">
+      <img id="ending-image" class="hidden" alt="">
+      <div id="ending-text"></div>
+    </div>
+    <div id="ending-next">▼</div>
+  </div>
+
+  <!-- 시작 화면 -->
+  <div id="title" class="screen">
+    <div class="screen-inner">
+      <h1 id="title-main"></h1>
+      <p id="title-sub" class="sub"></p>
+      <p id="title-guide" class="guide"></p>
+      <ul id="title-controls" class="controls"></ul>
+      <button id="start-btn"></button>
+      <p class="note">소리를 켜고, 컴퓨터(키보드·마우스)로 플레이해 주세요.</p>
+    </div>
+  </div>
+
+  <!-- 일시 정지 -->
+  <div id="pause" class="screen hidden">
+    <div class="screen-inner">
+      <p class="guide">잠시 멈춤</p>
+      <button id="resume-btn">계속하기</button>
+    </div>
+  </div>
+
+  <!-- 끝 화면 -->
+  <div id="theend" class="screen hidden">
+    <div class="screen-inner">
+      <h1 id="theend-title"></h1>
+      <ul id="credits" class="controls"></ul>
+      <button id="restart-btn"></button>
+    </div>
+  </div>
+
+  <!-- 오류 안내 -->
+  <div id="error" class="screen hidden">
+    <div class="screen-inner"><p class="guide" id="error-text"></p></div>
+  </div>
+
+  <!-- three.js (3D 엔진, lib 폴더에 같이 들어 있어요) -->
+  <script src="lib/three.min.js"></script>
+  <!-- 게임 글 (하늘님이 고치는 파일) -->
+  <script src="js/story.js"></script>
+  <!-- 소리 -->
+  <script src="js/audio.js"></script>
+  <!-- 게임 본체 -->
+  <script src="js/game.js"></script>
+</body>
+</html>
