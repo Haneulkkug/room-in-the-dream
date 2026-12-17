@@ -356,8 +356,7 @@ var STORY = {
   // 맨 마지막 화면
   theEnd: "끝",
   credits: [
-    "기획 · 이야기 — 홍익대학교 C07630 박지원",
-    "3D 엔진 — three.js (MIT License)"
+    "기획 · 제작 — 홍익대학교 C076308 박지원"
   ],
   restartButton: "처음부터 다시"
 };
