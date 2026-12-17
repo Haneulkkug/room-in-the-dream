@@ -599,7 +599,7 @@
     // 유물 4 : 해진 토끼 인형 (베개 옆)
     var oldDoll = makeBunny(true);
     oldDoll.position.set(-1.8, 0.47, 2.78);
-    oldDoll.rotation.set(0.25, -0.6, 0.35);
+    oldDoll.rotation.set(-0.1, 2.3, -0.25);
     g.add(oldDoll);
     interactable(room, oldDoll, "relic", "oldDoll", S.room1.relics.oldDoll.name);
 
@@ -775,8 +775,8 @@
     });
     // 머리판과 발판 (윗부분이 둥근 나무 판)
     rbox(room, g, 0.96, 0.62, 0.06, -2.0, 0, -2.47, woodMat, 0.028, { solid: false });
-    var rail = cyl(g, 0.035, 0.035, 0.98, -2.0, 0.6, -2.47, woodMat, 14);
-    rail.rotation.z = Math.PI / 2;
+    var rail = cyl(g, 0.035, 0.035, 0.98, -2.0, 0, -2.47, woodMat, 14);
+    rail.rotation.z = Math.PI / 2; rail.position.y = 0.62;
     rbox(room, g, 0.96, 0.4, 0.05, -2.0, 0, -0.83, woodMat, 0.024, { solid: false });
     [-2.47, -1.53].forEach(function (x) {
       var knob = new THREE.Mesh(new THREE.SphereGeometry(0.035, 12, 10), woodMat);
@@ -788,10 +788,10 @@
       c.fillStyle = "#ffb3c6"; c.fillRect(0, 0, w, h);
       c.fillStyle = "#fff4f7";
       for (var y = 0; y < h; y += 16) for (var x = (y / 16 % 2) * 8; x < w; x += 16) {
-        c.beginPath(); c.arc(x + 4, y + 4, 2.6, 0, 7); c.fill();
+        c.beginPath(); c.arc(x + 4, y + 4, 2.2, 0, 7); c.fill();
       }
     });
-    if (dotTex) { dotTex.wrapS = dotTex.wrapT = THREE.RepeatWrapping; dotTex.repeat.set(3, 3); }
+    if (dotTex) { dotTex.wrapS = dotTex.wrapT = THREE.RepeatWrapping; dotTex.repeat.set(9, 9); }
     var quiltMat = mat(dotTex ? 0xffffff : 0xffb3c6, { map: dotTex || undefined, r: 1 });
     rbox(room, g, 0.94, 0.06, 1.12, -1.98, 0.36, -1.39, quiltMat, 0.028);
     rbox(room, g, 0.04, 0.2, 1.06, -1.52, 0.2, -1.39, quiltMat, 0.018, { solid: false });
@@ -1367,6 +1367,7 @@
     var hits = raycaster.intersectObjects(room.solids.concat(room.interactables), true);
     for (var i = 0; i < hits.length; i++) {
       var o = hits[i].object;
+      if (o.isLine || o.isPoints) continue;   // 드림캐처 그물 같은 선은 조준 판정에서 뺌
       if (o.material && o.material.opacity === 0 && !o.parent.userData.kind) continue;
       while (o && !o.userData.kind && o !== room.group) o = o.parent;
       if (o && o.userData.kind && room.interactables.indexOf(o) >= 0) return o;
