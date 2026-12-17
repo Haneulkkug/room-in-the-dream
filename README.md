@@ -93,7 +93,7 @@ css/style.css     글 상자·화면 꾸미기
 js/story.js       ★ 모든 문장 (여기만 고치면 돼요)
 js/game.js        게임 본체 (방, 움직임, 연출)
 js/audio.js       효과음·배경음
-js/models.js      가구 3D 모델 (Kenney Furniture Kit, CC0)
+js/models.js      가구 3D 모델 (Kenney Furniture Kit · Quaternius Ultimate House Interior Pack, 둘 다 CC0)
 lib/three.min.js  3D 엔진 three.js r149 (MIT License)
 lib/GLTFLoader.js 3D 모델 읽는 도구 (three.js r149, MIT License)
 assets/models/    가구 모델 라이선스 문서
@@ -110,8 +110,10 @@ assets/audio/     배경음악 넣는 곳
 
 | 에셋 | 만든 곳 | 라이선스 | 쓴 곳 |
 |---|---|---|---|
-| Furniture Kit 2.0 (bedSingle, desk, chairDesk, chairRounded, bookcaseClosedWide, kitchenFridgeSmall) | [Kenney](https://www.kenney.nl) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (퍼블릭 도메인, 출처 표기 의무 없음) | 방 1·2의 침대, 책상, 의자, 책장, 작은 냉장고 |
+| Furniture Kit 2.0 (bedSingle, desk, chairDesk, chairRounded, bookcaseClosedWide, bookcaseClosedDoors, kitchenFridgeSmall, laptop, cardboardBoxClosed, trashcan, lampSquareCeiling, lampRoundTable, rugRectangle, rugRound, pillow) | [Kenney](https://www.kenney.nl) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (퍼블릭 도메인, 출처 표기 의무 없음) | 방 1·2의 침대, 책상, 의자, 책장, 옷장, 작은 냉장고, 노트북, 택배 상자, 쓰레기통, 천장등, 공부 스탠드, 러그, 쿠션 |
+| Ultimate House Interior Pack (Curtains_Double, Drawer_1, Houseplant_4) | [Quaternius](https://quaternius.com) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (퍼블릭 도메인, 출처 표기 의무 없음) | 방 1 서랍장, 방 2 커튼과 화분 |
 
-- 원본 라이선스 문서: [assets/models/Kenney-Furniture-Kit-License.txt](assets/models/Kenney-Furniture-Kit-License.txt)
+- 원본 라이선스 문서: [assets/models/Kenney-Furniture-Kit-License.txt](assets/models/Kenney-Furniture-Kit-License.txt), [assets/models/Quaternius-Ultimate-House-Interior-Pack-License.txt](assets/models/Quaternius-Ultimate-House-Interior-Pack-License.txt)
+- Quaternius 모델은 OBJ 파일을 GLB로 바꿔서 넣었어요. `js/models.js` 안에서 이름이 q로 시작하는 모델이에요.
 - 모델은 색만 방 분위기에 맞게 바꾸고, 파일 크기를 줄인 뒤(glTF Transform) `js/models.js` 에 글자(base64)로 넣었어요. 그래서 `index.html` 을 더블클릭해서 열어도 그대로 보여요.
 - 토끼 인형, 드림캐처, 쓰레기, 유물 같은 이야기 속 물건은 코드로 직접 만든 모양이에요.

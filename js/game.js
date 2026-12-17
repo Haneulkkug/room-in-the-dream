@@ -229,25 +229,37 @@
       var nm = o.material.name || "";
       var c = colors[nm] !== undefined ? colors[nm] : o.material.color.getHex();
       var metal = nm.indexOf("metal") === 0;
-      o.material = mat(c, { r: metal ? 0.5 : (opt.rough !== undefined ? opt.rough : 0.85), m: metal ? 0.35 : 0 });
+      var glow = opt.glow && opt.glow[nm];
+      o.material = mat(c, { r: metal ? 0.5 : (opt.rough !== undefined ? opt.rough : 0.85), m: metal ? 0.35 : 0,
+        emissive: glow ? glow[0] : undefined, ei: glow ? glow[1] : undefined });
       o.material.name = nm;
     });
     var bb = new THREE.Box3().setFromObject(inner);
     var size = bb.getSize(new THREE.Vector3());
     var sc = opt.fit ? opt.fit.size / size[opt.fit.axis] : (opt.scale || 1);
-    inner.scale.setScalar(sc);
-    inner.position.set(-(bb.min.x + bb.max.x) / 2 * sc, -bb.min.y * sc, -(bb.min.z + bb.max.z) / 2 * sc);
+    // box {w, h, d} 를 주면 가로·높이·깊이를 따로 맞춤 (회전 전 기준)
+    var s3 = opt.box ? new THREE.Vector3(opt.box.w / size.x, opt.box.h / size.y, opt.box.d / size.z) : new THREE.Vector3(sc, sc, sc);
+    inner.scale.copy(s3);
+    inner.position.set(-(bb.min.x + bb.max.x) / 2 * s3.x, -bb.min.y * s3.y, -(bb.min.z + bb.max.z) / 2 * s3.z);
     var holder = new THREE.Group();
     holder.add(inner);
     holder.position.set(x, y || 0, z);
     holder.rotation.y = opt.rotY || 0;
     parent.add(holder);
     var turned = Math.abs(Math.round((opt.rotY || 0) / (Math.PI / 2))) % 2 === 1;
-    var fw = (turned ? size.z : size.x) * sc, fd = (turned ? size.x : size.z) * sc;
+    var fw = turned ? size.z * s3.z : size.x * s3.x, fd = turned ? size.x * s3.x : size.z * s3.z;
     if (opt.solid !== false) room.solids.push(holder);
     if (opt.collide) addCollider(room, x - fw / 2, x + fw / 2, z - fd / 2, z + fd / 2);
-    holder.userData.size = { w: fw, h: size.y * sc, d: fd };
+    holder.userData.size = { w: fw, h: size.y * s3.y, d: fd };
     return holder;
+  }
+
+  // 러그 모델 놓기 (조준을 가리지 않고, 두께를 4mm 정도로 눌러 쓰레기를 덮지 않게)
+  function placeRug(room, parent, name, x, z, opt) {
+    opt.solid = false;
+    var rug = placeModel(room, parent, name, x, 0, z, opt);
+    if (rug) rug.scale.y = 0.004 / Math.max(rug.userData.size.h, 0.001);
+    return rug;
   }
 
   function addCollider(room, minX, maxX, minZ, maxZ) {
@@ -540,8 +552,17 @@
     makeDoor(room, 1.0, -D, 1, 0x6b5f55, 0xffe3a8);
 
     // 옷장
-    var wardrobe = box(room, g, 0.6, 2.0, 2.0, -2.3, 0, -0.6, mat(0x3c3631), { collide: true });
-    box(room, g, 0.01, 1.8, 0.01, -1.995, 0.1, -0.6, mat(0x1f1c19), { solid: false });
+    var wardrobeColors = { wood: 0x3c3631, metal: 0x2a2724 };
+    var wardA = placeModel(room, g, "bookcaseClosedDoors", -2.3, 0, -1.1, {
+      box: { w: 1.0, h: 2.0, d: 0.6 }, rotY: Math.PI / 2, rough: 0.9, colors: wardrobeColors });
+    var wardB = placeModel(room, g, "bookcaseClosedDoors", -2.3, 0, -0.1, {
+      box: { w: 1.0, h: 2.0, d: 0.6 }, rotY: Math.PI / 2, rough: 0.9, colors: wardrobeColors });
+    if (wardA && wardB) {
+      addCollider(room, -2.6, -2.0, -1.6, 0.4);
+    } else {
+      box(room, g, 0.6, 2.0, 2.0, -2.3, 0, -0.6, mat(0x3c3631), { collide: true });
+      box(room, g, 0.01, 1.8, 0.01, -1.995, 0.1, -0.6, mat(0x1f1c19), { solid: false });
+    }
 
     // 책상과 의자 (Kenney 모델, 없으면 코드로 만든 모양)
     var desk1 = placeModel(room, g, "desk", -1.8, 0, -2.817, {
@@ -590,14 +611,18 @@
 
     // 노트북 (살펴보기)
     var laptop = new THREE.Group();
-    box(room, laptop, 0.34, 0.025, 0.24, 0, 0, 0, mat(0x2b2d30, { m: 0.4, r: 0.5 }));
+    var laptopModel = placeModel(room, laptop, "laptop", 0, 0, 0, {
+      fit: { axis: "x", size: 0.36 }, solid: false,
+      colors: { metal: 0x3a3d40, metalDark: 0x1c1e21, metalMedium: 0x2b2d30 } });
+    if (!laptopModel) box(room, laptop, 0.34, 0.025, 0.24, 0, 0, 0, mat(0x2b2d30, { m: 0.4, r: 0.5 }));
     var badge = canvasTex(64, 96, function (c, w, h) {
       c.fillStyle = "#e9e6df"; c.fillRect(0, 0, w, h);
       c.fillStyle = "#3e5d8a"; c.fillRect(0, 0, w, 18);
       c.fillStyle = "#b8b0a3"; c.fillRect(16, 26, 32, 38);
       c.fillStyle = "#555"; c.fillRect(12, 72, 40, 5); c.fillRect(18, 82, 28, 4);
     });
-    paper(laptop, 0.06, 0.09, 0.05, 0.025, 0.02, badge, 0.3, 0xe9e6df);
+    if (laptopModel) paper(laptop, 0.06, 0.09, 0.07, 0.03, 0.06, badge, 0.3, 0xe9e6df);   // 키보드 위
+    else paper(laptop, 0.06, 0.09, 0.05, 0.025, 0.02, badge, 0.3, 0xe9e6df);
     laptop.position.set(-1.6, 0.75, -2.88);
     g.add(laptop);
     interactable(room, laptop, "examine", "laptop", S.room1.examine.laptop.name);
@@ -633,7 +658,9 @@
 
     // 택배 상자 (살펴보기)
     var pkg = new THREE.Group();
-    box(room, pkg, 0.5, 0.35, 0.4, 0, 0, 0, mat(0x8c6a45));
+    var pkgModel = placeModel(room, pkg, "cardboardBoxClosed", 0, 0, 0, {
+      box: { w: 0.5, h: 0.35, d: 0.4 }, rotY: Math.PI, solid: false, colors: { wood: 0x8c6a45, woodDark: 0x6e5236 } });
+    if (!pkgModel) box(room, pkg, 0.5, 0.35, 0.4, 0, 0, 0, mat(0x8c6a45));
     var note = canvasTex(64, 48, function (c, w, h) {
       c.fillStyle = "#fff59a"; c.fillRect(0, 0, w, h);
       c.fillStyle = "#555"; for (var k = 0; k < 3; k++) c.fillRect(8, 12 + k * 10, 40 + (k % 2) * 8, 3);
@@ -643,6 +670,20 @@
     g.add(pkg);
     addCollider(room, -0.1, 0.4, -3.05, -2.65);
     interactable(room, pkg, "examine", "package", S.room1.examine.package.name);
+
+    // 쓰레기통 (책상과 택배 상자 사이)
+    placeModel(room, g, "trashcan", -0.7, 0, -2.98, {
+      fit: { axis: "y", size: 0.45 }, collide: true, colors: { metal: 0x55595c, metalDark: 0x3a3d40 } });
+
+    // 서랍장 (남쪽 벽, Quaternius 모델)
+    placeModel(room, g, "qDrawer_1", 0.45, 0, 2.93, {
+      fit: { axis: "x", size: 1.2 }, rotY: Math.PI, collide: true, rough: 0.9,
+      colors: { Wood: 0x3c3631, Wood_Dark: 0x262220, Wood_Light: 0x4d443c } });
+
+    // 바닥 러그 (칙칙한 사각)
+    placeRug(room, g, "rugRectangle", -0.4, 0.4, {
+      fit: { axis: "x", size: 1.8 }, rotY: Math.PI / 2, rough: 1,
+      colors: { carpet: 0x3b3d3f, carpetDarker: 0x2b2d2f } });
 
     // 침대 (Kenney 모델, 없으면 코드로 만든 모양)
     var bed1 = placeModel(room, g, "bedSingle", -2.05, 0, 2.07, {
@@ -781,7 +822,10 @@
     addCollider(room, 0.55, 1.45, 1.15, 1.45);
 
     // 형광등 (꺼져 있음)
-    box(room, g, 1.0, 0.04, 0.15, 0, H - 0.05, 0, mat(0x8c8f92), { solid: false });
+    if (!placeModel(room, g, "lampSquareCeiling", 0, H - 0.35, 0, {
+      fit: { axis: "y", size: 0.35 }, solid: false, colors: { lamp: 0x8c8f92, metal: 0x55595c } })) {
+      box(room, g, 1.0, 0.04, 0.15, 0, H - 0.05, 0, mat(0x8c8f92), { solid: false });
+    }
 
     // 조명
     var L = room.lights;
@@ -846,8 +890,11 @@
     makeDoor(room, -1.9, D, -1, 0xf3efe6, 0x0a0e18);
 
     // 러그
-    var rug = new THREE.Mesh(new THREE.CircleGeometry(1.1, 32), mat(0xf4a7b9));
-    rug.rotation.x = -Math.PI / 2; rug.position.set(0.1, 0.004, 0.2); g.add(rug);
+    if (!placeRug(room, g, "rugRound", 0.1, 0.2, {
+      fit: { axis: "x", size: 2.2 }, rough: 1, colors: { carpet: 0xf4a7b9, carpetDarker: 0xffc7d6 } })) {
+      var rug = new THREE.Mesh(new THREE.CircleGeometry(1.1, 32), mat(0xf4a7b9));
+      rug.rotation.x = -Math.PI / 2; rug.position.set(0.1, 0.004, 0.2); g.add(rug);
+    }
 
     // 침대 (Kenney 모델, 없으면 코드로 만든 모양)
     var bed2 = placeModel(room, g, "bedSingle", -2.0, 0, -1.65, {
@@ -885,6 +932,12 @@
       rbox(room, g, 0.94, 0.045, 0.16, -1.98, 0.405, -1.9, mat(0xfff4f7, { r: 1 }), 0.02);
       var pillow2 = rbox(room, g, 0.5, 0.1, 0.3, -2.0, 0.37, -2.25, mat(0xfff6fa, { r: 1 }), 0.045);
       pillow2.rotation.y = 0.05;
+    }
+
+    // 침대 머리 쪽 쿠션
+    if (bed2) {
+      var cushion = placeModel(room, g, "pillow", -2.2, 0.3, -2.3, {
+        fit: { axis: "x", size: 0.34 }, rotY: 0.15, solid: false, colors: { carpet: 0xffc7d6 } });
     }
 
     // 유물 : 새 토끼 인형 (침대 위)
@@ -939,11 +992,16 @@
 
     // 공부 스탠드 (살펴보기)
     var lamp = new THREE.Group();
-    cyl(lamp, 0.07, 0.08, 0.02, 0, 0, 0, mat(0xffd36e));
-    var arm = cyl(lamp, 0.01, 0.01, 0.35, 0, 0.02, 0, mat(0xffd36e));
-    var shade = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.12, 16, 1, true), mat(0xffd36e, { emissive: 0xffe9a0, ei: 0.6, side: THREE.DoubleSide }));
-    shade.position.set(0, 0.38, 0.03); shade.rotation.x = 0.4;
-    lamp.add(shade);
+    var lampModel = placeModel(room, lamp, "lampRoundTable", 0, 0, 0, {
+      fit: { axis: "y", size: 0.42 }, solid: false, rough: 0.6,
+      colors: { metal: 0xffd36e, lamp: 0xfff1c4 }, glow: { lamp: [0xffe9a0, 0.6] } });
+    if (!lampModel) {
+      cyl(lamp, 0.07, 0.08, 0.02, 0, 0, 0, mat(0xffd36e));
+      var arm = cyl(lamp, 0.01, 0.01, 0.35, 0, 0.02, 0, mat(0xffd36e));
+      var shade = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.12, 16, 1, true), mat(0xffd36e, { emissive: 0xffe9a0, ei: 0.6, side: THREE.DoubleSide }));
+      shade.position.set(0, 0.38, 0.03); shade.rotation.x = 0.4;
+      lamp.add(shade);
+    }
     lamp.position.set(1.55, 0.62, -2.3);
     g.add(lamp);
     interactable(room, lamp, "examine", "lamp", S.room2.examine.lamp.name);
@@ -1031,8 +1089,12 @@
     box(room, win, 0.05, 1.05, 0.05, 0.58, -0.53, 0, wf, { solid: false });
     box(room, win, 0.04, 1.05, 0.05, 0, -0.53, 0, wf, { solid: false });
     // 커튼
-    box(room, win, 0.25, 1.3, 0.04, -0.75, -0.7, 0.06, mat(0xffc7d6), { solid: false });
-    box(room, win, 0.25, 1.3, 0.04, 0.75, -0.7, 0.06, mat(0xffc7d6), { solid: false });
+    if (!placeModel(room, win, "qCurtains_Double", 0, -0.8, 0.09, {
+      box: { w: 1.9, h: 1.55, d: 0.1 }, solid: false, rough: 0.95,
+      colors: { Couch_Blue: 0xffc7d6, LightMetal: 0xe8d2b0 } })) {
+      box(room, win, 0.25, 1.3, 0.04, -0.75, -0.7, 0.06, mat(0xffc7d6), { solid: false });
+      box(room, win, 0.25, 1.3, 0.04, 0.75, -0.7, 0.06, mat(0xffc7d6), { solid: false });
+    }
     win.position.set(-0.5, 1.5, -D + 0.02);
     g.add(win);
     interactable(room, win, "examine", "window", S.room2.examine.window.name);
@@ -1065,6 +1127,11 @@
       addCollider(room, W - 0.3, W, -0.85, 0.45);
     }
     interactable(room, shelf, "examine", "bookshelf", S.room2.examine.bookshelf.name);
+
+    // 화분 (책상 옆 구석, Quaternius 모델)
+    placeModel(room, g, "qHouseplant_4", 2.2, 0, -2.2, {
+      fit: { axis: "y", size: 0.7 }, collide: true, rough: 0.8,
+      colors: { Black: 0xf6d2b8, Brown: 0xe0a77c, Plant_Green: 0x6fbf73 } });
 
     // 장난감 상자 (살펴보기)
     var tb = new THREE.Group();
