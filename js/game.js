@@ -755,15 +755,15 @@
 
     // 조명
     var L = room.lights;
-    L.hemi = new THREE.HemisphereLight(0xfff4dc, 0xc9a878, 0.95);
-    L.amb = new THREE.AmbientLight(0xffe9c4, 0.25);
-    L.sun = new THREE.DirectionalLight(0xffd896, 0.9);
+    L.hemi = new THREE.HemisphereLight(0xfff4dc, 0xc9a878, 0.6);
+    L.amb = new THREE.AmbientLight(0xffe9c4, 0.08);
+    L.sun = new THREE.DirectionalLight(0xffd896, 0.55);
     L.sun.position.set(-0.5, 3.5, -D - 3); L.sun.target.position.set(0.3, 0, 0.8);
     L.lampLight = new THREE.PointLight(0xffc070, 0.7, 3, 2);
     L.lampLight.position.set(1.55, 1.0, -2.2);
     g.add(L.hemi, L.amb, L.sun, L.sun.target, L.lampLight);
     room.setLighting = function () {
-      playerLight.color.setHex(0xfff0d8); playerLight.intensity = 0.25;
+      playerLight.color.setHex(0xfff0d8); playerLight.intensity = 0.1;
       scene.fog = new THREE.Fog(0xf6e6c4, 7, 16);
       scene.background = new THREE.Color(0xf6e6c4);
     };
@@ -899,7 +899,7 @@
    * ------------------------------------------------------------------ */
   function makePhantom(room) {
     var g = new THREE.Group();
-    var m = new THREE.MeshBasicMaterial({ color: 0xfff3dd, transparent: true, opacity: 0, depthWrite: false });
+    var m = new THREE.MeshBasicMaterial({ color: 0xbcd6ff, transparent: true, opacity: 0, depthWrite: false });
     var body = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.24, 0.7, 16), m);
     body.position.y = 0.35; g.add(body);
     var head = new THREE.Mesh(new THREE.SphereGeometry(0.14, 16, 12), m);
@@ -1194,7 +1194,7 @@
     room.solids.push(ph.children[0], ph.children[1]);
     openDoor(room, 0.35);
     animate(2.5, function (k) {
-      ph.userData.mat.opacity = 0.55 * k;
+      ph.userData.mat.opacity = 0.7 * k;
       ph.userData.light.intensity = 0.8 * k;
     });
   }
@@ -1421,7 +1421,7 @@
       var t = now() / 1000;
       G.phantom.position.y = Math.sin(t * 1.6) * 0.03;
       if (G.room2Done && G.phantom.userData.mat.opacity > 0.3)
-        G.phantom.userData.mat.opacity = 0.45 + Math.sin(t * 3.1) * 0.08;
+        G.phantom.userData.mat.opacity = 0.62 + Math.sin(t * 3.1) * 0.08;
     }
     var canLook = G.mode === "play" || G.mode === "cutscene";
     if (canLook) {
